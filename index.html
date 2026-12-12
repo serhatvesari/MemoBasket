@@ -1,0 +1,71 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Memo Basket • 2</title>
+
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a1221;color:#f3f6ff;font:16px -apple-system,BlinkMacSystemFont,Arial,sans-serif}main{max-width:500px;margin:auto;padding:16px}header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:7px}header{margin-bottom:26px;font-weight:900;letter-spacing:-.5px}em,small{color:#ffac50;font-style:normal}small{font-weight:bold;letter-spacing:1px}h1{font-size:29px;margin:10px 0}p,label{color:#b5c3da;font-size:14px;line-height:1.5}button,input,select,a{font:inherit;color:inherit;background:#1d2c44;border:none;border-radius:13px;padding:13px;min-height:44px;min-width:0}button,a{font-weight:bold;cursor:pointer;touch-action:manipulation;text-decoration:none;text-align:center}button:active{filter:brightness(1.5)}input,select{display:block;width:100%;margin:4px 0 13px;font-size:16px}button,section,a{overflow-wrap:anywhere}nav>*{flex:1;font-size:14px;padding:12px 4px}section{background:#131f33;padding:16px;border-radius:18px;margin:14px 0}.wide{display:block;width:100%;margin:9px 0}.hot{background:#ffad50;color:#201605}.yes{background:#105947;color:#bcffdf}.no{background:#682d40;color:#ffdae0}.blue{background:#22467c}.row{font-size:14px;padding:9px 0;border-bottom:1px solid #293751}.row:last-child{border:0}.folder{text-align:left;padding:19px}.folder span{float:right;color:#ffac50}.live{height:100vh;height:100dvh;max-height:900px;display:grid;grid-template-rows:auto auto 1fr auto;gap:6px;padding:8px}.tiles{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(5,1fr);gap:5px}.tiles button{padding:3px;font-size:clamp(12px,3.4vw,15px)}.tiles b{display:block;font-size:clamp(19px,3.2vh,27px);margin-top:2px}.board{display:flex;gap:5px}.board div{background:#1d2c44;border-radius:12px;text-align:center;flex:1;padding:6px 0;color:#b8c7dc;font-size:12px}.board b{display:block;color:white;font-size:clamp(23px,4vh,34px)}.board div:last-child,.board div:last-child b{background:#ffad50;color:#17130d}.clip{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;font-size:14px}.live header{margin:0}.live header button{font-size:13px;padding:8px}.live nav button{font-size:13px}img{width:100%;border-radius:14px}#warn{background:#862338;text-align:center}
+</style>
+
+<div id="warn"></div><main id="app"></main>
+<script>
+const $=id=>document.getElementById(id),app=$('app'),key='memo.v2',esc=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let db={types:['Hazırlık','İGL','TBF'],games:[],live:null},filter=-1
+try{db=JSON.parse(localStorage.getItem(key))||db}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{$('warn').textContent='Kayıt yapılamadı. Kapatmadan önce yedek al.'}}
+const btn=(name,action,c='')=>'<button class="'+c+'" onclick="'+action+'">'+name+'</button>'
+const wide=(n,a,c='')=>btn(n,a,'wide '+c)
+function page(html){app.className='';app.innerHTML='<header><div>🏀 MEMO <em>BASKET</em></div>'+btn('Ana sayfa','home()')+'</header>'+html;scrollTo(0,0)}
+const date=g=>g.date.split('-').reverse().join('.')
+const title=g=>[g.type,g.rival,date(g)].filter(Boolean).join(' · ')
+function home(){
+page('<small>MEHMET SARI</small><h1>Maç günü</h1>'+ (db.live?wide('Devam et • '+esc(title(db.live)),'live()','hot'):'<p>Başlamak için maç türünü seç.</p>'+db.types.map((t,i)=>wide('<span>→</span>'+esc(t),'setup('+i+')','folder')).join('')+wide('＋ Yeni maç türü','addType()'))+'<section><small>'+db.games.length+' MAÇ</small>'+wide('Arşiv ve ortalamalar','archive(-1)','hot')+'</section><p>Kayıtlar bu tarayıcıda tutulur. Başka cihaza geçerken yedeğini taşı.</p><nav>'+btn('Yedek al','backup()')+btn('Yedek yükle',"$('file').click()")+'</nav><input hidden style="display:none" type=file id=file accept=".json" onchange="restore(this.files[0])">')
+}
+function addType(){let t=prompt('Yeni maç türü')?.trim();if(t&&!db.types.some(x=>x.toLocaleLowerCase('tr')===t.toLocaleLowerCase('tr'))){db.types.push(t);save();home()}}
+function setup(i,mode='new'){
+let g=mode==='new'?{type:db.types[i],date:new Date().toLocaleDateString('sv-SE'),rival:'',hall:'',score:'',events:[]}:mode==='live'?db.live:db.games[i]
+page('<small>MAÇ BİLGİLERİ</small><h1>'+esc(g.type)+'</h1><p>Tüm alanları boş bırakabilirsin.</p><form><label>Rakip<input id=rival placeholder="Kızıltoprak"></label><label>Tarih<input type=date id=date></label><label>Salon<input id=hall></label><label>Maç sonucu (biz – rakip)<input id=score placeholder="58 - 41"></label><button class="wide hot">'+(mode==='new'?'Maçı başlat':'Kaydet')+'</button></form>')
+let fields=['rival','date','hall','score'];fields.forEach(k=>$(k).value=g[k])
+document.querySelector('form').onsubmit=e=>{e.preventDefault();fields.forEach(k=>g[k]=$(k).value.trim());if(mode!=='old')db.live=g;save();mode==='old'?detail(i):live()}
+}
+const names=['1 sayı','2 sayı','3 sayı','Serbest kaçtı','2’lik kaçtı','3’lük kaçtı','Hüc. ribaund','Sav. ribaund','Asist','Top çalma','Blok yaptı','Faul aldı','Top kaybı','Blok yedi','Faul yaptı']
+function stats(games){
+let a=names.map(()=>0)
+games.forEach(g=>g.events.forEach(i=>a[i]++))
+let p=a[0]+2*a[1]+3*a[2],r=a[6]+a[7],pir=p+r+a[8]+a[9]+a[10]+a[11]-a[3]-a[4]-a[5]-a[12]-a[13]-a[14]
+return {a,p,r,pir}
+}
+function live(){
+let g=db.live,{a,p,r,pir}=stats([g])
+app.className='live'
+app.innerHTML='<header><div class="clip">'+esc(title(g))+'</div>'+btn('Bilgi / skor',"setup(0,'live')")+'</header><div class="board">'+['Sayı','Ribaund','Asist','PIR'].map((t,i)=>'<div>'+t+'<b>'+[p,r,a[8],pir][i]+'</b></div>').join('')+'</div><div class="tiles">'+names.map((t,i)=>btn(t+'<b>'+a[i]+'</b>','hit('+i+')',i>=12||i>=3&&i<6?'no':i===6||i===7?'blue':'yes')).join('')+'</div><nav>'+btn('↶ Geri al','hit(-1)')+btn('Özet','detail(-1)')+btn('Bitir','finish()','hot')+'</nav>'
+}
+function hit(i){if(i<0)db.live.events.pop();else db.live.events.push(i);save();live()}
+function finish(){let s=prompt('Maç sonucu (isteğe bağlı)\nTamam ile maçı arşivle.',db.live.score);if(s===null)return;db.live.score=s.trim();db.games.unshift(db.live);db.live=null;save();filter=-1;detail(0)}
+function rows(gs,avg=false){
+let {p,r,pir,a}=stats(gs),f=x=>avg?(x/gs.length).toLocaleString('tr',{minimumFractionDigits:1,maximumFractionDigits:1}):x
+function shot(x,y){return f(x)+' / '+f(x+y)+(x+y?'  (%'+Math.round(100*x/(x+y))+')':'')}
+return [['Sayı',f(p)],['PIR',f(pir)],['Ribaund',f(r)],['Hücum / savunma',f(a[6])+' / '+f(a[7])],['Asist',f(a[8])],['Top çalma',f(a[9])],['Top kaybı',f(a[12])],['Blok yaptı / yedi',f(a[10])+' / '+f(a[13])],['Faul yaptı / aldı',f(a[14])+' / '+f(a[11])],['Serbest atış',shot(a[0],a[3])],['2 sayılık',shot(a[1],a[4])],['3 sayılık',shot(a[2],a[5])],['Saha içi',shot(a[1]+a[2],a[4]+a[5])]]
+}
+const table=rs=>'<section>'+rs.map(([l,v])=>'<div class=row>'+l+'<b>'+v+'</b></div>').join('')+'</section>'
+function archive(i){
+filter=i;let gs=db.games.filter(g=>i<0||g.type===db.types[i])
+page('<h1>Maç arşivi</h1><select onchange="archive(+this.value)">'+['Tüm maçlar',...db.types].map((t,j)=>'<option value="'+(j-1)+'" '+(j-1===i?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select>'+(gs.length?'<small>'+gs.length+' MAÇ • MAÇ BAŞINA ORTALAMA</small>'+table(rows(gs,true))+'<p>Yüzdeler toplam atışlardan hesaplanır.</p>'+gs.map(g=>{let {p,pir}=stats([g]);return wide(esc(title(g))+'<br><small>'+esc(g.score)+' · '+p+' sayı · '+pir+' PIR</small>','detail('+db.games.indexOf(g)+')','folder')}).join(''):'<p>Henüz maç yok.</p>'))
+}
+function detail(i){
+let g=i<0?db.live:db.games[i],rs=rows([g]),info=[g.hall,g.score].filter(Boolean).join(' · ')
+page(wide(i<0?'← Maça dön':'← Arşive dön',i<0?'live()':'archive(filter)')+'<h1>'+esc(title(g))+'</h1><p>'+esc(info)+'</p>'+table(rs)+'<a class="wide yes" target="_blank" rel="noopener" id="wa">WhatsApp ile paylaş</a>'+wide('Görsel maç raporu','poster('+i+')','hot')+(i<0?wide('Deneme maçını sil','removeGame(-1)'):wide('Maç bilgilerini düzenle',"setup("+i+",'old')")+wide('Maçı sil','removeGame('+i+')')))
+$('wa').href='https://wa.me/?text='+encodeURIComponent(['🏀 *MEHMET SARI*',title(g),info,...rs.map(x=>x.join(' • '))].join('\n'))
+}
+function removeGame(i){if(confirm('Bu maç kalıcı olarak silinsin mi?')){if(i<0)db.live=null;else db.games.splice(i,1);save();i<0?home():archive(filter)}}
+function poster(i){
+let g=i<0?db.live:db.games[i],c=document.createElement('canvas'),x=c.getContext('2d');c.width=1080;c.height=1440
+x.fillStyle='#0a1221';x.fillRect(0,0,1080,1440)
+function line(t,y,size,color='#ffffff',right=false){x.fillStyle=color;x.font='bold '+size+'px Arial';x.textAlign=right?'right':'left';x.fillText(t,right?1000:80,y,right?480:918)}
+line('MEMO BASKET    /    MAÇ RAPORU',100,34,'#ffad50');line('MEHMET SARI',200,78);line(title(g),275,42);line([g.hall,g.score].filter(Boolean).join(' • '),340,38,'#b5c3da')
+rows([g]).forEach(([k,v],j)=>{let y=440+j*76;line(k,y,38,'#b5c3da');line(v,y,40,j<2?'#ffad50':'white',true)})
+page(wide('← Özete dön','detail('+i+')')+'<img id=pic alt="Maç raporu"><a class="wide hot" download="MemoBasket.png" id=download>Görseli indir</a><div id=share></div>')
+$('pic').src=$('download').href=c.toDataURL()
+c.toBlob(b=>{let file=new File([b],'MemoBasket.png',{type:'image/png'});if($('share')&&navigator.canShare?.({files:[file]})){$('share').innerHTML='<button class="wide yes">Görseli paylaş</button>';$('share').firstChild.onclick=()=>navigator.share({files:[file]}).catch(()=>{})}})
+}
+function backup(){let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(db)],{type:'application/json'}));a.download='MemoBasket-yedek.json';a.click()}
+async function restore(file){if(!file)return;try{let d=JSON.parse(await file.text());if(!Array.isArray(d.types)||!d.types.every(t=>typeof t==='string')||!Array.isArray(d.games)||![...d.games,...(d.live===null?[]:[d.live])].every(g=>d.types.includes(g.type)&&['rival','date','hall','score'].every(k=>typeof g[k]==='string')&&Array.isArray(g.events)&&g.events.every(n=>Number.isInteger(n)&&n>=0&&n<15)))throw Error();if(confirm('Mevcut kayıtlar bu yedekle değiştirilsin mi?')){db=d;save();home()}}catch{alert('Yedek okunamadı.')}}
+home()
+</script></html>
